@@ -1,15 +1,38 @@
 import React, { useState } from "react";
 import { motion } from "motion/react";
-import { Calendar as CalendarIcon, Clock, User, Phone, CheckCircle2 } from "lucide-react";
+import { Calendar as CalendarIcon, Clock, User, Phone, CheckCircle2, Loader2, Mail } from "lucide-react";
 import { toast } from "sonner";
 
 const Reservation: React.FC = () => {
   const [isSubmitted, setIsSubmitted] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    setIsSubmitted(true);
-    toast.success("상담 예약이 접수되었습니다. 곧 연락드리겠습니다!");
+    setIsSubmitting(true);
+
+    const formData = new FormData(e.currentTarget);
+    
+    try {
+      const response = await fetch("https://formspree.io/f/xnjopjjp", {
+        method: "POST",
+        body: formData,
+        headers: {
+          'Accept': 'application/json'
+        }
+      });
+
+      if (response.ok) {
+        setIsSubmitted(true);
+        toast.success("상담 예약이 접수되었습니다. 곧 연락드리겠습니다!");
+      } else {
+        toast.error("전송 중 오류가 발생했습니다. 다시 시도해주세요.");
+      }
+    } catch (error) {
+      toast.error("네트워크 오류가 발생했습니다.");
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   if (isSubmitted) {
@@ -63,6 +86,7 @@ const Reservation: React.FC = () => {
                   </label>
                   <input
                     required
+                    name="name"
                     type="text"
                     className="w-full bg-black/30 border border-white/10 rounded-xl px-4 py-3 focus:border-purple-500 outline-none transition-all"
                     placeholder="예약자 성함"
@@ -74,6 +98,7 @@ const Reservation: React.FC = () => {
                   </label>
                   <input
                     required
+                    name="phone"
                     type="tel"
                     className="w-full bg-black/30 border border-white/10 rounded-xl px-4 py-3 focus:border-purple-500 outline-none transition-all"
                     placeholder="010-0000-0000"
@@ -81,9 +106,24 @@ const Reservation: React.FC = () => {
                 </div>
                 <div className="space-y-2">
                   <label className="text-sm font-bold text-zinc-500 uppercase tracking-widest flex items-center gap-2">
+                    <Mail size={14} /> 이메일
+                  </label>
+                  <input
+                    required
+                    name="email"
+                    type="email"
+                    className="w-full bg-black/30 border border-white/10 rounded-xl px-4 py-3 focus:border-purple-500 outline-none transition-all"
+                    placeholder="example@email.com"
+                  />
+                </div>
+                <div className="space-y-2">
+                  <label className="text-sm font-bold text-zinc-500 uppercase tracking-widest flex items-center gap-2">
                     상담 희망 분야
                   </label>
-                  <select className="w-full bg-black/30 border border-white/10 rounded-xl px-4 py-3 focus:border-purple-500 outline-none transition-all appearance-none">
+                  <select 
+                    name="category"
+                    className="w-full bg-black/30 border border-white/10 rounded-xl px-4 py-3 focus:border-purple-500 outline-none transition-all appearance-none"
+                  >
                     <option className="bg-zinc-900">로고 디자인</option>
                     <option className="bg-zinc-900">홈페이지 제작</option>
                     <option className="bg-zinc-900">브랜딩 컨설팅</option>
@@ -102,6 +142,7 @@ const Reservation: React.FC = () => {
                   </label>
                   <input
                     required
+                    name="date"
                     type="date"
                     className="w-full bg-black/30 border border-white/10 rounded-xl px-4 py-3 focus:border-purple-500 outline-none transition-all [color-scheme:dark]"
                   />
@@ -110,7 +151,10 @@ const Reservation: React.FC = () => {
                   <label className="text-sm font-bold text-zinc-500 uppercase tracking-widest flex items-center gap-2">
                     <Clock size={14} /> 예약 시간
                   </label>
-                  <select className="w-full bg-black/30 border border-white/10 rounded-xl px-4 py-3 focus:border-purple-500 outline-none transition-all appearance-none">
+                  <select 
+                    name="time"
+                    className="w-full bg-black/30 border border-white/10 rounded-xl px-4 py-3 focus:border-purple-500 outline-none transition-all appearance-none"
+                  >
                     <option className="bg-zinc-900">오전 10:00</option>
                     <option className="bg-zinc-900">오전 11:00</option>
                     <option className="bg-zinc-900">오후 01:00</option>
@@ -121,10 +165,15 @@ const Reservation: React.FC = () => {
                   </select>
                 </div>
                 <button
+                  disabled={isSubmitting}
                   type="submit"
-                  className="w-full py-4 bg-purple-600 hover:bg-purple-700 text-white font-black rounded-xl transition-all shadow-lg shadow-purple-600/20 mt-4"
+                  className="w-full py-4 bg-purple-600 hover:bg-purple-700 text-white font-black rounded-xl transition-all shadow-lg shadow-purple-600/20 mt-4 flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
                 >
-                  예약 신청하기
+                  {isSubmitting ? (
+                    <>처리 중... <Loader2 size={18} className="animate-spin" /></>
+                  ) : (
+                    <>예약 신청하기</>
+                  )}
                 </button>
               </div>
             </div>
